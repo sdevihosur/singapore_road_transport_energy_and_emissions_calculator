@@ -1,0 +1,125 @@
+Metadata-Version: 2.4
+Name: sgtransport-emissions
+Version: 0.1.0
+Summary: CO2e calculator and dashboard data for Singapore road transport
+Author: Shiddalingeshwar C. Devihosur
+License: MIT
+Project-URL: Repository, https://github.com/ShidduDevihosur/sg-transport-emissions
+Keywords: emissions,co2,singapore,transport,energy,climate
+Classifier: Programming Language :: Python :: 3
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Operating System :: OS Independent
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: fastapi>=0.110
+Requires-Dist: uvicorn>=0.27
+Requires-Dist: pydantic>=2.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: httpx>=0.27; extra == "dev"
+Requires-Dist: ruff>=0.4; extra == "dev"
+Dynamic: license-file
+
+# sg-transport-emissions
+
+A CO2e calculator for Singapore road transport — trip-level, annual, and
+national fleet-level estimates — built as a small, tested Python package
+with a FastAPI service on top.
+
+Real 2025 vehicle population and 2015–2025 fuel-mix data comes from
+[LTA's Annual Vehicle Statistics](https://www.lta.gov.sg/content/ltagov/en/who_we_are/statistics_and_publications/statistics.html).
+Emission factors are documented, editable defaults (IPCC / GHG Protocol
+Tier 1 combustion factors, and Singapore's grid factor for EVs) — this is
+explicitly **not** an official NEA/LTA emissions inventory; see
+[Methodology & caveats](#methodology--caveats).
+
+## Why this exists
+
+A companion interactive dashboard (React/Recharts) covers the same
+calculations visually. This repo is the engineering counterpart: a
+tested, typed, pip-installable package plus a small API, so the logic
+isn't locked inside a UI.
+
+## Install
+
+```bash
+git clone https://github.com/ShidduDevihosur/sg-transport-emissions.git
+cd sg-transport-emissions
+pip install -e ".[dev]"
+```
+
+## Quick start
+
+```python
+from sgtransport_emissions import Calculator
+
+calc = Calculator()
+
+trip = calc.trip("Car", "Petrol", distance_km=20)
+print(trip.kg_co2e)  # 3.3 kg CO2e
+
+commute = calc.annual("Car", "Electric", distance_km=18, period="day")
+print(commute.kg_co2e_per_year)
+
+estimate = calc.fleet_estimate()
+print(estimate.total_kilotonnes_co2e_per_year)
+```
+
+See [`examples/example_usage.py`](examples/example_usage.py) for a fuller walkthrough.
+
+## Run the API
+
+```bash
+uvicorn sgtransport_emissions.api:app --reload
+```
+
+Then open `http://127.0.0.1:8000/docs` for interactive Swagger docs.
+
+| Endpoint | Description |
+|---|---|
+| `GET /vehicles` | Valid vehicle classes and fuel/powertrain options |
+| `POST /trip` | CO2e for a single trip |
+| `POST /annual` | CO2e projected over a year from a recurring distance |
+| `GET /fleet` | 2025 fleet composition reference data |
+| `GET /fleet/trend` | 2015–2025 car population by fuel type |
+| `GET /fleet/estimate` | Top-down national sector emissions estimate |
+
+## Run tests
+
+```bash
+pytest -v
+```
+
+CI runs the same suite (plus lint) on Python 3.10–3.12 via GitHub Actions
+on every push and PR — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+## Project structure
+
+```
+src/sgtransport_emissions/
+  factors.py      # emission factor constants & vehicle/fuel taxonomy
+  fleet_data.py    # real LTA 2025 vehicle population & fuel-mix trend data
+  calculator.py    # core calculation logic (trip / annual / fleet estimate)
+  api.py           # FastAPI service exposing the calculator
+tests/             # pytest suite, one file per module
+examples/           # runnable usage examples
+```
+
+## Methodology & caveats
+
+- **Vehicle population and fuel-mix figures are real**, sourced from LTA's
+  published 2025 statistics (`fleet_data.py` docstring links the source).
+- **Emission factors are illustrative defaults**, not certified values:
+  - Petrol combustion ≈ 2.31 kgCO2/L, diesel ≈ 2.68 kgCO2/L (IPCC/GHG Protocol Tier 1)
+  - EV factor derived from Singapore's grid emission factor (≈0.40 kgCO2/kWh,
+    natural-gas-dominant grid)
+- **The national fleet estimate is top-down**: population × assumed annual
+  mileage × a representative per-segment factor. It is meant to demonstrate
+  the calculation approach, not to replace NEA's official GHG inventory.
+  Swap in measured fuel-sales or odometer data (`Calculator(factors=...)`,
+  `fleet_estimate(mileage_overrides=...)`) for anything production-grade.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

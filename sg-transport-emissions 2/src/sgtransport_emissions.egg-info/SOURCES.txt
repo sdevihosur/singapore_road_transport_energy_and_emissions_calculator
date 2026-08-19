@@ -1,0 +1,16 @@
+LICENSE
+README.md
+pyproject.toml
+src/sgtransport_emissions/__init__.py
+src/sgtransport_emissions/api.py
+src/sgtransport_emissions/calculator.py
+src/sgtransport_emissions/factors.py
+src/sgtransport_emissions/fleet_data.py
+src/sgtransport_emissions.egg-info/PKG-INFO
+src/sgtransport_emissions.egg-info/SOURCES.txt
+src/sgtransport_emissions.egg-info/dependency_links.txt
+src/sgtransport_emissions.egg-info/requires.txt
+src/sgtransport_emissions.egg-info/top_level.txt
+tests/test_api.py
+tests/test_calculator.py
+tests/test_factors.py
